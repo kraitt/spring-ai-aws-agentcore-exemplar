@@ -1,0 +1,89 @@
+# check=skip=FromPlatformFlagConstDisallowed
+# Stage 1: Maven, lifted from the image the JVM build already uses. The GraalVM image
+# carries the native-image toolchain but ships no Maven, and Maven is pure Java, so copying
+# it across is cheaper and more deterministic than fetching and verifying a tarball.
+FROM --platform=linux/arm64 maven:3.9-amazoncorretto-25 AS maven
+
+# Stage 2: compile the Spring Boot browser agent to a native binary, and lay out the Node
+# driver it will drive the browser with
+FROM --platform=linux/arm64 ghcr.io/graalvm/native-image-community:25 AS build
+
+COPY --from=maven /usr/share/maven /usr/share/maven
+ENV PATH="/usr/share/maven/bin:${PATH}"
+
+WORKDIR /build
+
+# Resolve dependencies before copying sources so they stay cached across code changes
+COPY pom.xml ./
+RUN mvn -B -q dependency:go-offline
+
+COPY src ./src
+# -Pnative activates the profile spring-boot-starter-parent defines, which runs Boot's
+# process-aot ahead of the link. native:compile forks the package lifecycle itself, so
+# this one command produces target/application.
+RUN mvn -B -Pnative -DskipTests native:compile
+
+# Playwright's driver: the Node binary and the JavaScript it runs. On the JVM path these ride
+# in the fat jar and Playwright unpacks them to a temp directory on first use. A native image
+# has no jar to unpack and reaches classpath resources through a resource: URL that
+# Playwright's extractor hands to Paths.get, which fails -- so the unpacking happens here
+# instead, once, at build time. BrowserAgentApplication points Playwright at the result.
+#
+# copy-dependencies picks these two out of the graph this project actually resolved, so the
+# driver laid out here is the one the compiled binary expects to talk to. Naming a version
+# would be a second place to remember on a Playwright upgrade, and a mismatch between the
+# Java client and its driver is a protocol error at the first call rather than a build failure.
+RUN mvn -B -q dependency:copy-dependencies \
+        -DincludeGroupIds=com.microsoft.playwright \
+        -DincludeArtifactIds=driver,driver-bundle \
+        -DoutputDirectory=/driver-jars -Dmdep.stripVersion=true
+
+# The layout Playwright expects of a preinstalled driver: package/cli.js beside a node binary.
+# Only the linux-arm64 Node is taken; the bundle carries five platforms and around 580MB
+# uncompressed, and four of them would be dead weight in the image.
+RUN mkdir -p /playwright-driver \
+    && cd /playwright-driver \
+    && jar --extract --file /driver-jars/driver.jar driver/package \
+    && jar --extract --file /driver-jars/driver-bundle.jar driver/linux-arm64/node \
+    && mv driver/package package \
+    && mv driver/linux-arm64/node node \
+    && rm -rf driver \
+    # jar extraction drops the executable bit. This is the same rule Playwright's own
+    # extractor applies: shell scripts, and anything with no extension at all.
+    && find /playwright-driver -type f \( -name '*.sh' -o ! -name '*.*' \) -exec chmod a+x {} +
+
+# Stage 3: runtime
+#
+# distroless/cc rather than the distroless/base the other native agents use. The binary itself
+# would be happy on base -- what needs more is the Node process it spawns, which links against
+# libstdc++ and libgcc_s. cc is base plus exactly those, so this costs a few megabytes over
+# the others rather than the 150MB the JVM image pays for the same capability.
+#
+# There is no layer split here. A native image is a single binary, so the JVM image's jarmode
+# extract stage has nothing to divide and a redeploy pushes the whole thing.
+FROM --platform=linux/arm64 gcr.io/distroless/cc-debian12
+
+WORKDIR /app
+
+COPY --from=build /build/target/application ./application
+COPY --from=build /playwright-driver ./playwright-driver
+
+# Read by BrowserAgentApplication, which turns it into the playwright.cli.dir system property
+# Playwright reads. Set here rather than baked into the binary so the driver can be replaced
+# by mounting over the directory without a rebuild.
+ENV PLAYWRIGHT_DRIVER_DIR=/app/playwright-driver
+
+# Playwright installs a local Chromium on first use by default. This agent never launches one
+# -- it connects over CDP to the browser AgentCore runs -- so the download is a few hundred
+# megabytes fetched at startup and then ignored, on a runtime with no reason to reach a CDN.
+# A preinstalled driver skips the install step regardless; this stays as the belt to its
+# braces, and matches the JVM image.
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+
+# distroless ships this unprivileged uid, so there is no user to create (security requirement)
+USER nonroot
+
+# Expose AgentCore Runtime port
+EXPOSE 8080
+
+ENTRYPOINT ["/app/application"]

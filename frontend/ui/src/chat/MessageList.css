@@ -1,0 +1,46 @@
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Reserved on both sides, so a scrollbar appearing never pulls the column out of line with
+     the composer beneath it. */
+  scrollbar-gutter: stable both-edges;
+  padding: var(--space-8) var(--space-6) var(--space-4);
+}
+
+.messages__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+}
+
+.messages--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.messages__welcome {
+  width: min(var(--column), 100%);
+}
+
+.messages__welcome-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.messages__welcome-text {
+  margin: var(--space-2) 0 0;
+  max-width: 52ch;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .messages {
+    padding: var(--space-6) var(--space-4) var(--space-4);
+  }
+}

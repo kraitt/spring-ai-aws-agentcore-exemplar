@@ -1,0 +1,5 @@
+# Keep the CDK Docker asset context - and therefore its hash - limited to the
+# Spring Boot build inputs (pom.xml and src/main, src/test).
+
+# Built by the image itself, never copied in from the host
+target/

@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: customer-support-frontend
+  mvc:
+    async:
+      # A supervisor turn fans out to sub-agents, each with a model round trip, so it can
+      # outlast Tomcat's 30 second async default. Exceeding that aborts the stream part way
+      # through the answer, which reads to the customer as a truncated reply.
+      request-timeout: 300000
+
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        name: CSFRONTEND
+        http-only: true
+        same-site: strict
+        # secure is deliberately left unset. Tomcat then marks the cookie Secure exactly when
+        # the request arrived over HTTPS, which keeps local http development working without
+        # weakening a deployment that terminates TLS.
+
+frontend:
+  deployment-outputs: ../scripts/deployment-outputs.json
+
+logging:
+  level:
+    com.amazonaws.guidance.customersupport.frontend: INFO

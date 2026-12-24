@@ -1,0 +1,7 @@
+/* Development only. The production build emits these two families as static files and links
+   them from index.html - see scripts/fonts.ts - because bundling them inlines every subset as
+   base64 into render-blocking CSS. In development that cost does not matter, and importing
+   them here keeps the dev server a single process with no static-file wiring. main.tsx pulls
+   this in behind a NODE_ENV check the production build folds away. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';

@@ -1,0 +1,108 @@
+spring:
+  application:
+    name: product-recommendation-agent
+  ai:
+    bedrock:
+      aws:
+        region: ${AWS_REGION:eu-west-1}
+      converse:
+        chat:
+          options:
+            # The stack passes the model id; the default is what a container run outside it gets.
+            model: ${BEDROCK_MODEL_ID:eu.amazon.nova-pro-v1:0}
+            temperature: 0.7
+            max-tokens: 8192
+    mcp:
+      client:
+        # Every MCP session is opened per request with the caller's bearer token, so there is
+        # nothing for the starter's autoconfiguration to connect at startup. The starter is on
+        # the classpath for the SDK and the tool callbacks, not for its wiring.
+        enabled: false
+
+server:
+  # AgentCore Runtime forwards around 9-10KB of headers on /invocations: its own routing and
+  # trace headers, plus the caller's bearer token that requestHeaderAllowlist lets through.
+  # Tomcat's 8KB default overflows on that, and Http11InputBuffer answers 400 from below the
+  # servlet layer -- so no handler here sees the request and the only line naming the cause is
+  # the one the Http11Processor level below silences. /ping carries no token, stays under 8KB
+  # and keeps returning 200, so the agent reports healthy while every invocation fails. The
+  # headroom over 10KB is for a token that grows with the caller's Cognito groups and scopes.
+  max-http-request-header-size: 16KB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  tracing:
+    sampling:
+      # Agent turn volume is low and a sampled-out turn loses the whole gen_ai span tree for
+      # that conversation, so trace everything.
+      probability: 1.0
+  opentelemetry:
+    resource-attributes:
+      # Names this agent in the CloudWatch GenAI Observability console. spring.application.name
+      # is the single source of truth for it; the env var only exists so AgentCore Runtime can
+      # override it if a future runtime version starts supplying one.
+      service.name: ${OTEL_SERVICE_NAME:${spring.application.name}}
+    tracing:
+      export:
+        otlp:
+          # AgentCore Runtime injects OTEL_EXPORTER_OTLP_ENDPOINT and collects OTLP on
+          # localhost. The fallback is the same address the collector listens on, so an agent
+          # run outside the runtime reaches a local collector if one is up and drops its spans
+          # harmlessly if not.
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+          transport: http
+  otlp:
+    metrics:
+      export:
+        # The metrics registry does not read OTEL_EXPORTER_OTLP_ENDPOINT the way the tracing
+        # exporter above does: its default is a hardcoded http://localhost:4318/v1/metrics, and
+        # nothing in the runtime listens there. Every publish interval failed with a
+        # ConnectException and logged a ~23 line stack trace, 13-14 times a minute -- 86% of
+        # everything this runtime wrote to CloudWatch. That is noise on its own, and it also
+        # evicts real lines from any check that reads a bounded number of log events; it is
+        # what made --verify-delegation-troubleshooting fail on a supervisor that had
+        # delegated correctly. Sent where the spans already go instead.
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+
+guardrail:
+  # Set on the runtime by the CDK stack that owns this agent. With no id the advisor is not
+  # registered at all and model calls run unguarded, which the agent warns about at startup.
+  id: ${BEDROCK_GUARDRAIL_ID:}
+  version: ${BEDROCK_GUARDRAIL_VERSION:}
+  region: ${AWS_REGION:eu-west-1}
+
+system-prompt:
+  # The agent's instructions, held in Bedrock Prompt Management and deployed by the same CDK
+  # stack, which sets both of these on the runtime. There is no copy of the wording in this
+  # image, so unlike the guardrail above an unset id is fatal: the agent refuses to start.
+  # The version is the pinned snapshot the stack published; DRAFT when run outside it.
+  id: ${BEDROCK_PROMPT_ID:}
+  version: ${BEDROCK_PROMPT_VERSION:}
+  region: ${AWS_REGION:eu-west-1}
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    org.springaicommunity.agentcore: DEBUG
+    # Held at INFO deliberately. This logger is the only thing that reports a request Tomcat
+    # rejects below the servlet layer, where no handler or error page in this application can
+    # see it -- a header set larger than server.max-http-request-header-size is answered with
+    # a bare 400 and named nowhere else. Pinning this to WARN once hid exactly that failure
+    # behind a /ping that kept reporting healthy. The cost is the AgentCore data plane's
+    # opening TLS ClientHello, which Tomcat logs as a stack trace ("Invalid character found
+    # in method name [0x16 0x03 0x01 ...]") because the container serves plaintext HTTP on
+    # 8080 by contract. That probe is expected, and Tomcat demotes repeats of a parsing error
+    # to DEBUG, so it costs a trace rather than one per connection.
+    org.apache.coyote.http11.Http11Processor: INFO
+
+gateway:
+  # Both ids are set on the runtime by ProductRecommendationAgentStack, from the two gateway
+  # custom resources.
+  sponsored-id: ${SPONSORED_GATEWAY_ID:}
+  organic-id: ${ORGANIC_GATEWAY_ID:}
+  region: ${AWS_REGION:eu-west-1}
+  request-timeout: 60s
+  connect-timeout: 10s

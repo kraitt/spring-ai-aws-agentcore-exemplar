@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.amazonaws.guidance.customersupport</groupId>
+  <artifactId>browsing-kb-lambda</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+
+  <name>Browsing Knowledge Base Gateway Lambda</name>
+  <description>
+    AgentCore Gateway target backing the get_browsing_behavior tool of the Personalization
+    Agent. Retrieves the calling customer's browsing sessions from a Bedrock Knowledge Base.
+  </description>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>25</maven.compiler.release>
+    <aws-lambda-java-core.version>1.4.0</aws-lambda-java-core.version>
+    <aws-java-sdk.version>2.41.22</aws-java-sdk.version>
+    <jackson.version>2.22.1</jackson.version>
+    <junit.version>5.10.2</junit.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-java-sdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-core</artifactId>
+      <version>${aws-lambda-java-core.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>bedrockagentruntime</artifactId>
+      <!-- Netty and Apache both ship a full HTTP stack; a single blocking call per
+           invocation only needs the JDK's URLConnection client, which also keeps the
+           deployment package small and the cold start short. -->
+      <exclusions>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>netty-nio-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>apache-client</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>url-connection-client</artifactId>
+    </dependency>
+    <!-- The Lambda runtime deserializes the event into Map for us; Jackson is used to render
+         the JSON string the Gateway expects in the response body. -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- CDK bundling copies target/browsing-kb-lambda.jar out as the deployment package -->
+    <finalName>browsing-kb-lambda</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.2</version>
+        <configuration>
+          <createDependencyReducedPom>false</createDependencyReducedPom>
+          <transformers>
+            <!-- The AWS SDK discovers its HTTP client and credential providers through
+                 META-INF/services, so those entries have to be merged rather than
+                 overwritten as jars are shaded together. -->
+            <transformer
+                implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+          </transformers>
+        </configuration>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!--
+      Builds this Lambda as a GraalVM native binary, selected by `cdk deploy -c nativeImage=true`
+      by way of gateways/Dockerfile.native. Everything the native build needs is confined to this
+      profile: the default build stays the shaded jar the managed Java runtime loads, and stays
+      buildable on its own, with nothing above this directory present.
+    -->
+    <profile>
+      <id>native</id>
+
+      <dependencies>
+        <!-- The invocation loop a custom runtime has to provide for itself. Only reachable from
+             src/native/java, which only this profile compiles. -->
+        <dependency>
+          <groupId>com.amazonaws.guidance.customersupport</groupId>
+          <artifactId>lambda-native-runtime</artifactId>
+          <version>1.0.0</version>
+        </dependency>
+      </dependencies>
+
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.6.1</version>
+            <executions>
+              <execution>
+                <id>add-native-entry-point</id>
+                <phase>generate-sources</phase>
+                <goals>
+                  <goal>add-source</goal>
+                </goals>
+                <configuration>
+                  <sources>
+                    <source>src/native/java</source>
+                  </sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- native:compile forks the package lifecycle, and the binary is linked from
+               target/classes and the dependency jars, so the shaded jar would be built and
+               thrown away. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-shade-plugin</artifactId>
+            <configuration>
+              <skip>true</skip>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.graalvm.buildtools</groupId>
+            <artifactId>native-maven-plugin</artifactId>
+            <version>1.1.8</version>
+            <configuration>
+              <!-- Lambda runs the binary at this name for a custom runtime, so the Dockerfile
+                   copies the same path for every Lambda. -->
+              <imageName>bootstrap</imageName>
+              <mainClass>com.amazonaws.guidance.customersupport.personalization.browsingkb.NativeMain</mainClass>
+              <!-- Jackson and the AWS SDK reach for classes native-image cannot see statically.
+                   Their reachability metadata comes from the GraalVM repository rather than
+                   being written out by hand here. -->
+              <metadataRepository>
+                <enabled>true</enabled>
+              </metadataRepository>
+              <buildArgs>
+                <!-- Makes this module's own payload types reflectively reachable, so Jackson can
+                     render a tool response. See ToolPayloadFeature. -->
+                <buildArg>--features=com.amazonaws.guidance.customersupport.lambdaruntime.ToolPayloadFeature</buildArg>
+                <!-- native-image otherwise tunes the binary for the build host's CPU. Builds run
+                     on Apple Silicon (armv8.5+) and the function runs on Graviton, an older
+                     AArch64 profile, so a tuned binary faults with an illegal instruction on
+                     Lambda rather than failing here. -->
+                <buildArg>-march=compatibility</buildArg>
+                <!-- Links the JDK's support libraries in, leaving glibc as the only shared
+                     dependency of the binary the Lambda base image has to satisfy. -->
+                <buildArg>--static-nolibc</buildArg>
+                <!-- Caps the compiler's own heap so an undersized Docker VM reports out of
+                     memory instead of being killed part-way through. -->
+                <buildArg>-J-Xmx4g</buildArg>
+              </buildArgs>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

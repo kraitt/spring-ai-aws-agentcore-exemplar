@@ -1,0 +1,16 @@
+.models {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  width: min(var(--column), 100%);
+  margin: var(--space-2) auto 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* Model ids and inference profile ARNs have no spaces to break on. */
+.models__id {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}

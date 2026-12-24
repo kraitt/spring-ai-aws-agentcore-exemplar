@@ -1,0 +1,15 @@
+# HAND-CONSTRUCTED. No SSE capture of a real AgentCore response exists in this repo;
+# every archived log in logs/ is non-SSE. These frames follow the Bedrock Converse
+# event shape the parser expects. Replace with a real capture if one is ever taken.
+data: {"event": {"messageStart": {"role": "assistant"}}}
+data: {"event": {"contentBlockStart": {"contentBlockIndex": 1, "start": {"toolUse": {"toolUseId": "tu-1", "name": "order_management_lookup"}}}}}
+data: {"message": {"role": "assistant", "content": [{"toolUse": {"toolUseId": "tu-1", "name": "order_management_lookup", "input": {"query": "recent orders"}}}]}}
+data: {"message": {"role": "user", "content": [{"toolResult": {"toolUseId": "tu-1", "status": "success", "content": [{"text": "3 orders found"}]}}]}}
+data: {"event": {"contentBlockStart": {"contentBlockIndex": 2, "start": {"toolUse": {"toolUseId": "tu-2", "name": "product_recommendation_find"}}}}}
+data: {"message": {"role": "assistant", "content": [{"toolUse": {"toolUseId": "tu-2", "name": "product_recommendation_find", "input": {"query": "laptops"}}}]}}
+data: {"message": {"role": "user", "content": [{"toolResult": {"toolUseId": "tu-2", "status": "success", "content": [{"text": "2 laptops found"}]}}]}}
+data: {"event": {"messageStart": {"role": "assistant"}}}
+data: {"event": {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": "You have 3 orders"}}}}
+data: {"event": {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": " and here are 2 laptops."}}}}
+data: {"event": {"contentBlockStop": {"contentBlockIndex": 0}}}
+data: {"event": {"messageStop": {"stopReason": "end_turn"}}}

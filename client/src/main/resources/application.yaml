@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: client
+  main:
+    # This is a command-line harness, not a server. Without this Boot would start Tomcat
+    # and hang after the run finished.
+    web-application-type: none
+    banner-mode: off
+
+logging:
+  level:
+    root: ${LOG_LEVEL:WARN}
+    com.amazonaws.guidance.customersupport.testclient: INFO
+  pattern:
+    # The harness talks to a human through stdout; timestamps and thread names would bury
+    # the report it prints.
+    console: "%msg%n"

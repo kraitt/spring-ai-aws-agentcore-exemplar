@@ -1,0 +1,43 @@
+[
+  {
+    "name": "get_orders",
+    "description": "Query orders with various filters.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string",
+          "description": "Filter orders by customer ID"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of results to return"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shipping": {
+          "type": "object",
+          "properties": {
+            "carrier": {
+              "type": "string"
+            }
+          },
+          "required": ["carrier"]
+        }
+      },
+      "required": ["customer_id"]
+    }
+  },
+  {
+    "name": "get_orders_summary",
+    "description": "Get a summary of all orders grouped by status.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  }
+]

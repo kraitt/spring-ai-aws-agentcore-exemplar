@@ -1,0 +1,30 @@
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--mark-size, 1.75rem);
+  height: var(--mark-size, 1.75rem);
+  border-radius: calc(var(--mark-size, 1.75rem) * 0.26);
+  background: var(--brand);
+  color: var(--brand-text);
+}
+
+.mark svg {
+  width: 64%;
+  height: 64%;
+  fill: currentColor;
+}
+
+/* The dots are cut out of the bubble by painting them in the square's own colour. */
+.mark__dot {
+  fill: var(--brand);
+}
+
+.mark--inverse {
+  background: var(--brand-text);
+  color: var(--brand);
+}
+
+.mark--inverse .mark__dot {
+  fill: var(--brand-text);
+}

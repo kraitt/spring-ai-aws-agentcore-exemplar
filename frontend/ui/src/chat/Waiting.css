@@ -1,0 +1,70 @@
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.waiting__label {
+  /* The word holds still. The bar beside it is what moves; two moving things would read as
+     decoration rather than as an instrument. */
+  color: var(--text-faint);
+}
+
+/*
+ * The scan. A hairline track with a single block of accent travelling it -- the same solid
+ * block vocabulary as the streaming cursor, on the same 1.1s beat, so the two live states in
+ * the interface pulse together rather than each keeping its own time.
+ *
+ * This is live state, which is what the accent is for.
+ */
+.waiting__scan {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+/* The track: a hairline, centred in the band the block travels through. */
+.waiting__scan::before {
+  content: '';
+  position: absolute;
+  inset: 1px 0;
+  background: var(--line-strong);
+}
+
+/* The block. It runs the full height of the band so it reads as heavier than its own track --
+   at a hairline it would just look like a dash sitting in the line. */
+.waiting__scan::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: scan 1.1s linear infinite alternate;
+}
+
+@keyframes scan {
+  to {
+    /* The track less the block, so it stops flush at each end instead of running off it. */
+    transform: translateX(34px);
+  }
+}
+
+.waiting__elapsed {
+  color: var(--text-faint);
+  /* The seconds place must not shove the rest of the line sideways as it counts. */
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting__scan::after {
+    animation: none;
+  }
+}

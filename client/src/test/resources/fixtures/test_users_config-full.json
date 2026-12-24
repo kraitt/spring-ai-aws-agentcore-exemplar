@@ -1,0 +1,11 @@
+{
+  "region": "eu-west-1",
+  "profile": "sandbox",
+  "user_pool_id": "eu-west-1_abc123",
+  "client_id": "client-abc",
+  "runtime_arn": "arn:aws:bedrock-agentcore:eu-west-1:111122223333:runtime/supervisor-xyz",
+  "users": [
+    {"email": "a@example.com", "customer_id": "c001", "password": "pw1"},
+    {"email": "b@example.com", "customer_id": "c002", "password": "pw2"}
+  ]
+}

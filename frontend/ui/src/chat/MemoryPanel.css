@@ -1,0 +1,272 @@
+/*
+ * A secondary pane, so it sits on the grey canvas beside the white conversation. On a wide
+ * screen it is its own column and never covers the answer being read; on a narrow one it lies
+ * over the right of the transcript, with a shadow to say so.
+ *
+ * The accent is not spent here at all -- nothing in this pane is live, it is a reading of
+ * state, and spending the accent on it would weaken the places it means something.
+ */
+.memory {
+  flex: none;
+  width: var(--memory-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 880px) {
+  .memory {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(var(--memory-width), 100%);
+    z-index: 1;
+    box-shadow: var(--shadow-overlay);
+  }
+}
+
+/* A phone: a sliver of transcript beside the pane is no use to anyone, so it takes the width. */
+@media (max-width: 640px) {
+  .memory {
+    width: 100%;
+    border-left: 0;
+  }
+}
+
+.memory__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.memory__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.memory__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.memory__close {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.memory__close svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.memory__close:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.memory__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.memory__section {
+  display: flex;
+  flex-direction: column;
+}
+
+.memory__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.memory__section-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.memory__group + .memory__group {
+  margin-top: var(--space-5);
+}
+
+.memory__group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.memory__strategy {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* The namespace is the point of showing it, so it stays legible, and is cut short rather than
+   wrapped. The full value is on the title of anything that is cut. */
+.memory__namespace,
+.memory__actor {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.memory__records,
+.memory__events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.memory__record {
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.memory__record-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.memory__record-text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* The topic tags a preference carries. Quiet chips: they are metadata about a memory, not a
+   memory, and must not out-rank the sentence above them. */
+.memory__categories {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.memory__category {
+  padding: 0 var(--space-2);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+.memory__at {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+.memory__event {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.memory__event-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* AgentCore records the role in capitals. Shown in sentence case, like every other label. */
+.memory__role {
+  display: inline-block;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: lowercase;
+}
+
+.memory__role::first-letter {
+  text-transform: uppercase;
+}
+
+/*
+ * Three lines, then an ellipsis. A supervisor answer runs to hundreds of words, and the
+ * transcript this pane sits beside is already showing it in full -- an unclamped row turns
+ * the short term section into a second copy of the conversation and buries the timestamps,
+ * which are the part that is actually worth reading here. The whole turn stays on the title.
+ */
+.memory__event-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.memory__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-faint);
+}
+
+.memory__unavailable {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/*
+ * The reason is shown in full and never truncated. It is usually an IAM message naming the
+ * action that was denied, which is the one thing that turns a broken pane into a fixable one.
+ */
+.memory__reason {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--danger-ghost);
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}

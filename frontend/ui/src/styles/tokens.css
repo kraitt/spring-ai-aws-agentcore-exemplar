@@ -1,0 +1,93 @@
+/*
+ * The visual system, in one place. Components reference these names and never literal
+ * colours, so the whole look is retuned from here.
+ *
+ * The direction is a calm, credible enterprise tool: white reading surfaces on a cool grey
+ * frame, sentence-case Inter for every word a person reads, monospace kept for the identifiers
+ * an engineer copies (session ids, namespaces, addresses), and one deep navy that carries the
+ * brand. The blue accent stays rare -- the primary action, focus, and things that are live.
+ */
+:root {
+  /*
+   * Surfaces. The reading surfaces -- header, transcript, the sign-in form -- are white; the
+   * canvas is a cool grey frame around them and the ground of the secondary memory pane. The
+   * sunken tone sits a step below white for content set into a surface, such as the customer's
+   * own turn.
+   */
+  --canvas: #f3f5f8;
+  --surface: #ffffff;
+  --surface-sunken: #f1f4f8;
+
+  --line: #e1e6ed;
+  --line-strong: #c9d1dc;
+
+  /*
+   * Three weights of ink. Never pure black -- it is harsh on a white ground. All three clear
+   * WCAG AA against every surface, the faint one included.
+   */
+  --text: #131a26;
+  --text-muted: #465163;
+  --text-faint: #5f6979;
+
+  /*
+   * The brand: a deep navy for the sign-in panel and the product mark. It is the one large
+   * area of colour in the interface, so it is dark and quiet rather than bright.
+   */
+  --brand: #0f2a4a;
+  --brand-text: #ffffff;
+  --brand-text-muted: #b9c6d8;
+  --brand-line: rgba(255, 255, 255, 0.14);
+
+  /*
+   * The saturated blue. Spent on the primary action, on focus, and on live state -- the
+   * streaming cursor, the responding dot. Deep enough to hold 4.5:1 as text on white, and to
+   * carry white text when it is a fill.
+   */
+  --accent: #0a66d8;
+  --accent-hover: #0852ad;
+  --accent-dim: #2f629f;
+  --accent-ghost: rgba(10, 102, 216, 0.16);
+  --on-accent: #ffffff;
+
+  --danger: #bf1f2b;
+  --danger-line: rgba(191, 31, 43, 0.28);
+  --danger-ghost: rgba(191, 31, 43, 0.06);
+
+  /*
+   * Radius follows hierarchy rather than being one value for everything: small chips, then
+   * controls, then the containers that hold them.
+   */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+
+  /* One shadow, for the one thing that genuinely floats over the page: the composer. */
+  --shadow-raised: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px -2px rgba(16, 24, 40, 0.08);
+  /* The memory pane, when a narrow window makes it lie over the transcript. */
+  --shadow-overlay: -12px 0 32px -16px rgba(16, 24, 40, 0.24);
+
+  --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', monospace;
+
+  /* The type scale. Body is 15px; everything else is a deliberate step from it. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  --column: 760px;
+  --memory-width: 23rem;
+  --header-height: 3.5rem;
+}

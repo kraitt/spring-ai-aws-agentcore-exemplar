@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.amazonaws.guidance.customersupport</groupId>
+    <artifactId>order-management-agent</artifactId>
+    <version>1.0.0</version>
+    <name>Order Management Agent</name>
+    <description>Spring Boot agent answering order and inventory questions through an AgentCore Gateway</description>
+
+    <properties>
+        <java.version>25</java.version>
+        <spring-ai.version>2.0.0</spring-ai.version>
+        <aws-java-sdk.version>2.41.22</aws-java-sdk.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springaicommunity</groupId>
+                <artifactId>spring-ai-agentcore-bom</artifactId>
+                <version>${project.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-java-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-bedrock-converse</artifactId>
+            <version>${spring-ai.version}</version>
+        </dependency>
+        <!-- Supplies the MCP Java SDK and Spring AI's MCP tool callbacks. Its autoconfiguration
+             is switched off in application.yaml: every session here is opened per request. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-client</artifactId>
+            <version>${spring-ai.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springaicommunity</groupId>
+            <artifactId>spring-ai-agentcore-runtime-starter</artifactId>
+            <version>${spring-ai.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- Actuator enables Spring AI's Micrometer observations (ChatClient/ChatModel/tool spans + token usage) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Builds the OpenTelemetry SDK, bridges Spring AI's Micrometer observations
+             (gen_ai.* spans and token usage) onto it, and exports them over OTLP to the
+             collector AgentCore Runtime provides. Brings micrometer-tracing-bridge-otel and
+             opentelemetry-exporter-otlp with it at the versions the Boot parent manages, so
+             neither needs pinning here. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+        <!-- ApplyGuardrail, called directly by GuardrailAdvisor. Present transitively via
+             the Bedrock Converse starter, declared here because this code uses it directly. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>bedrockruntime</artifactId>
+        </dependency>
+        <!-- GetPrompt, called once at startup to read the system prompt out of Bedrock
+             Prompt Management. That is a control-plane API, so it lives in bedrockagent
+             rather than in bedrockruntime above. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>bedrockagent</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- Builds the GraalVM native image under -Pnative. The plugin version, the
+                 process-aot execution and the third-party reachability metadata all come
+                 from the native profile spring-boot-starter-parent already defines. -->
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <configuration>
+                    <!-- Fixed name so every agent's Dockerfile.native copies the same path,
+                         matching the application.jar convention the JVM image uses. -->
+                    <imageName>application</imageName>
+                    <buildArgs>
+                        <!-- native-image otherwise tunes the binary for the build host's CPU.
+                             Builds run on Apple Silicon (armv8.5+) and the image runs on
+                             Graviton, an older AArch64 profile, so a tuned binary faults with
+                             an illegal instruction on the runtime rather than failing here. -->
+                        <buildArg>-march=compatibility</buildArg>
+                        <!-- Links zlib and the rest of the JDK's support libraries into the
+                             binary, leaving glibc as the only shared dependency. The runtime
+                             image is distroless/base, which carries glibc and the CA bundle
+                             but no zlib; this is a cleaner answer than copying a .so out of
+                             the build image and into a different distribution. -->
+                        <buildArg>--static-nolibc</buildArg>
+                        <!-- Caps the compiler's own heap so an undersized Docker VM reports
+                             out of memory instead of being killed part-way through. -->
+                        <buildArg>-J-Xmx6g</buildArg>
+                    </buildArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

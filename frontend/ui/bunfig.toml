@@ -1,0 +1,5 @@
+[test]
+# Registers the DOM and the jest-dom matchers before any test file is loaded. This is the
+# equivalent of Vitest's `environment: 'jsdom'` plus `setupFiles`, which used to live in
+# vite.config.ts.
+preload = ["./test/setup.ts"]

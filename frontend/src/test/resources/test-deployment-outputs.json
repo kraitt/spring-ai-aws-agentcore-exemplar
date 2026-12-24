@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-08-04T00:00:00Z",
+  "region": "eu-west-1",
+  "account": "000000000000",
+  "stacks": {
+    "CustomerSupportAssistantStack": {
+      "supervisorRuntimeArn": "arn:aws:bedrock-agentcore:eu-west-1:000000000000:runtime/supervisor-test",
+      "userPoolId": "eu-west-1_test",
+      "userPoolClientId": "test-client-id",
+      "memoryId": "memory-test"
+    }
+  }
+}

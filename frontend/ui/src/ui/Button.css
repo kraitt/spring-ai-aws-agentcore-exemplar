@@ -1,0 +1,63 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.button--small {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.button--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* Grey rather than a washed-out blue: a faded accent still reads as something to press. */
+.button--primary:disabled {
+  background: var(--surface-sunken);
+  border-color: var(--line);
+  color: var(--text-faint);
+}
+
+.button--quiet {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.button--quiet:hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+
+.button--quiet:disabled {
+  color: var(--text-faint);
+  opacity: 0.6;
+}
+
+/* A toggle that is on. Neutral, not the accent: being open is a state, not something live. */
+.button--quiet[aria-pressed='true'] {
+  background: var(--surface-sunken);
+  border-color: var(--text-faint);
+}

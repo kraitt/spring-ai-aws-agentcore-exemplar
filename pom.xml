@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.amazonaws.guidance.customersupport</groupId>
+  <artifactId>spring-ai-aws-agentcore-exemplar</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+
+  <name>Spring AI on Bedrock Agentcore Exemplar</name>
+  <description>
+    Reactor for the agents and the gateway Lambda targets. One `mvn` run at the root builds and
+    tests everything that ships into AgentCore, rather than thirteen runs against thirteen poms.
+
+    This is an aggregator only - it deliberately declares no dependencyManagement, no properties
+    and no build configuration, and no module names it as a parent. Every module is built twice:
+    here in the reactor, and again in isolation at deploy time. The agent modules are the build
+    context of their own Dockerfile, which starts `COPY pom.xml ./`, and the Lambda modules are
+    bundled by LambdaBundling, which copies only pom.xml and src into the SAM build image. In
+    neither case is anything above the module directory present, so a module that inherited its
+    Java release, dependency versions or plugin versions from here would resolve them under
+    `mvn package` and fail under `cdk deploy`. Each module keeps its own parent and its own
+    configuration for that reason; shared settings are duplicated in the modules on purpose.
+
+    The one thing a Lambda module does share is lambda-native-runtime, and only under
+    `-c nativeImage=true`: a natively compiled function has to carry the Lambda invocation loop
+    itself. That build is the exception to the paragraph above - its context is the gateways
+    directory rather than the module - so gateways/Dockerfile.native installs that module before
+    building the Lambda against it. The dependency is confined to each Lambda's `native` profile,
+    which is what keeps the default build isolated exactly as before.
+
+    cdk, client and frontend are aggregated too, so one root build covers the whole
+    repository. The cdk and client modules are cheap: cdk binds no CDK synth to the
+    lifecycle (its exec-maven-plugin is invoked by hand and by the CDK CLI), and client is a
+    plain CLI jar. Frontend is not - its frontend-maven-plugin downloads a private Node into
+    ui/node, runs `npm install`, builds the React app with Vite in generate-resources and runs
+    the Vitest suite in test, so every root build pays for the UI. Use `-pl` or `-DskipTests`
+    when that is not what you want.
+
+    All three keep their own parent, their own Java release and their own dependency versions,
+    for the same isolation reason the agents do - the CDK CLI builds cdk on its own,
+    and none of them can rely on this reactor being present.
+  </description>
+
+  <modules>
+    <!-- Agent runtimes: Spring Boot applications, each packaged as a container image -->
+    <module>agents/supervisor-agent</module>
+    <module>agents/order-management-agent</module>
+    <module>agents/personalization-agent</module>
+    <module>agents/product-recommendation-agent</module>
+    <module>agents/troubleshooting-agent</module>
+    <!-- The one agent with no Gateway: its tools come from the AgentCore Browser module. It is
+         also the most expensive of the six to compile natively - Playwright binds its protocol
+         classes reflectively through Gson and publishes no reachability metadata of its own - so
+         BrowserRuntimeHints registers the library wholesale and Dockerfile.native lays out the
+         Node driver ahead of time. See its pom for why. It is built natively like every other
+         agent under -c nativeImage=true. -->
+    <module>agents/browser-agent</module>
+
+    <!-- Shared Lambda: the CloudFormation custom resource provider behind every Gateway.
+         Lives under cdk/ because it is deployment machinery rather than agent
+         code - no agent depends on it, and the only consumer is the CDK app beside it. -->
+    <module>cdk/shared/gateway-provider</module>
+
+    <!-- The Lambda Runtime API loop the gateway targets link into their native binaries. Built
+         first because those modules depend on it under -Pnative; the default build does not. -->
+    <module>gateways/shared/lambda-native-runtime</module>
+
+    <!-- Gateway targets: the Lambdas the Gateways expose to the agents as tools -->
+    <module>gateways/order-management-gateway/lambdas/orders-lambda</module>
+    <module>gateways/order-management-gateway/lambdas/inventory-lambda</module>
+    <module>gateways/personalization-gateway/lambdas/customer-database-lambda</module>
+    <module>gateways/personalization-gateway/lambdas/browsing-kb-lambda</module>
+    <module>gateways/product-recommendation-gateway/lambdas/sponsored-products-lambda</module>
+    <module>gateways/product-recommendation-gateway/lambdas/organic-products-lambda</module>
+    <module>gateways/troubleshooting-gateway/lambdas/kb-query-lambda</module>
+
+    <!-- The CDK app that deploys all of the above, and the CLI that exercises it afterwards -->
+    <module>cdk</module>
+    <module>client</module>
+
+    <!-- Backend-for-frontend, which builds the React app in ui/ into its own boot jar -->
+    <module>frontend</module>
+  </modules>
+
+</project>

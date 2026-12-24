@@ -1,0 +1,74 @@
+.composer {
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+}
+
+/* The field and its controls read as one object, so the border and focus ring are on the box. */
+.composer__box {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.composer__box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ghost), var(--shadow-raised);
+}
+
+.composer__box:has(.composer__input:disabled) {
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+
+.composer__input {
+  display: block;
+  width: 100%;
+  min-height: calc(3lh + var(--space-3));
+  max-height: 14rem;
+  padding: var(--space-3) var(--space-4) 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  line-height: 1.6;
+  resize: none;
+  /* Grows with its content where supported; elsewhere it stays at three rows and scrolls. */
+  field-sizing: content;
+}
+
+.composer__input::placeholder {
+  color: var(--text-faint);
+}
+
+/* The box carries the focus ring. */
+.composer__input:focus,
+.composer__input:focus-visible {
+  outline: none;
+}
+
+.composer__input:disabled {
+  cursor: not-allowed;
+  color: var(--text-faint);
+}
+
+.composer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
+
+.composer__hint {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+@media (max-width: 720px) {
+  .composer__hint {
+    visibility: hidden;
+  }
+}

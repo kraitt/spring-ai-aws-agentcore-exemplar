@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.amazonaws.guidance.customersupport</groupId>
+    <artifactId>frontend</artifactId>
+    <version>1.0.0</version>
+    <name>Customer Support Frontend</name>
+    <description>React chat client for the supervisor agent, served by a same-origin backend-for-frontend</description>
+
+    <properties>
+        <java.version>25</java.version>
+        <aws-java-sdk.version>2.41.22</aws-java-sdk.version>
+        <bun.version>v1.3.14</bun.version>
+        <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-java-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- InitiateAuth and GetUser are both unauthenticated: they authenticate with the
+             customer's own credentials and access token respectively, so this client is
+             built with anonymous credentials and carries no AWS identity. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>cognitoidentityprovider</artifactId>
+        </dependency>
+        <!-- Reads what AgentCore Memory holds for the signed-in customer, for the memory
+             panel. Unlike the client above, these two do need an AWS identity: the data
+             plane reads the events and records, and the control plane is asked once which
+             strategies the memory resource declares, so the namespaces stay the CDK stack's
+             to define rather than being copied into this application. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>bedrockagentcore</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>bedrockagentcorecontrol</artifactId>
+        </dependency>
+        <!-- Nothing references this directly. It is what lets the default credentials chain
+             resolve a profile that uses login_session, which the chain otherwise skips with
+             "the 'signin' service module must be on the class path". -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>signin</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

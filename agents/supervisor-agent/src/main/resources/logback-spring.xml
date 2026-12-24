@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!--
+        Console-only logging. The agent runs as a container on AgentCore, so stdout
+        is the log sink (picked up by CloudWatch); no file appenders are configured.
+
+        defaults.xml supplies the standard conversion rules (clr, wEx) and the
+        CONSOLE_LOG_PATTERN; console-appender.xml defines the CONSOLE appender.
+        Levels stay driven by logging.level.* in application.properties, which
+        Spring Boot applies on top of this configuration.
+    -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>

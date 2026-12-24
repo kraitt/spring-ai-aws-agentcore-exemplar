@@ -1,0 +1,45 @@
+# check=skip=FromPlatformFlagConstDisallowed
+# Stage 1: Maven, lifted from the image the JVM build already uses. The GraalVM image
+# carries the native-image toolchain but ships no Maven, and Maven is pure Java, so copying
+# it across is cheaper and more deterministic than fetching and verifying a tarball.
+FROM --platform=linux/arm64 maven:3.9-amazoncorretto-25 AS maven
+
+# Stage 2: compile the Spring Boot order management agent to a native binary
+FROM --platform=linux/arm64 ghcr.io/graalvm/native-image-community:25 AS build
+
+COPY --from=maven /usr/share/maven /usr/share/maven
+ENV PATH="/usr/share/maven/bin:${PATH}"
+
+WORKDIR /build
+
+# Resolve dependencies before copying sources so they stay cached across code changes
+COPY pom.xml ./
+RUN mvn -B -q dependency:go-offline
+
+COPY src ./src
+# -Pnative activates the profile spring-boot-starter-parent defines, which runs Boot's
+# process-aot ahead of the link. native:compile forks the package lifecycle itself, so
+# this one command produces target/application.
+RUN mvn -B -Pnative -DskipTests native:compile
+
+# Stage 3: runtime
+#
+# The binary is dynamically linked against glibc, so the JVM image's alpine/musl base
+# cannot host it. distroless/base supplies glibc and the CA bundle that TLS to Bedrock
+# and the Gateway needs, and nothing else: no shell, no package manager.
+#
+# There is no layer split here. A native image is a single binary, so the JVM image's
+# jarmode extract stage has nothing to divide and a redeploy pushes the whole thing.
+FROM --platform=linux/arm64 gcr.io/distroless/base-debian12
+
+WORKDIR /app
+
+COPY --from=build /build/target/application ./application
+
+# distroless ships this unprivileged uid, so there is no user to create (security requirement)
+USER nonroot
+
+# Expose AgentCore Runtime port
+EXPOSE 8080
+
+ENTRYPOINT ["/app/application"]

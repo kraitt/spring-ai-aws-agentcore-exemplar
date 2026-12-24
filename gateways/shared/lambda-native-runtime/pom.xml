@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.amazonaws.guidance.customersupport</groupId>
+  <artifactId>lambda-native-runtime</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+
+  <name>Lambda Native Runtime</name>
+  <description>
+    The Lambda Runtime API loop the gateway target Lambdas link into their GraalVM native
+    binaries. Only the native build depends on this; the JVM build of every Lambda is packaged
+    as a jar and served by the managed Java runtime, which supplies the loop itself.
+  </description>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>25</maven.compiler.release>
+    <aws-lambda-java-core.version>1.4.0</aws-lambda-java-core.version>
+    <graalvm.version>25.0.4</graalvm.version>
+    <jackson.version>2.22.1</jackson.version>
+    <junit.version>5.10.2</junit.version>
+  </properties>
+
+  <dependencies>
+    <!-- Context, ClientContext and RequestHandler are implemented here, not just consumed,
+         so this is a compile dependency the consuming Lambda also already has. -->
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-core</artifactId>
+      <version>${aws-lambda-java-core.version}</version>
+    </dependency>
+    <!-- The managed runtime deserializes the event for a handler; a native binary has to do
+         it, and the same Jackson the handlers already use is what does it. -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+    </dependency>
+
+    <!-- The hosted API the ToolPayloadFeature is written against. Provided: it exists only
+         while native-image is building, which supplies it from the JDK itself, and nothing
+         here loads the feature at runtime. -->
+    <dependency>
+      <groupId>org.graalvm.sdk</groupId>
+      <artifactId>nativeimage</artifactId>
+      <version>${graalvm.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>
